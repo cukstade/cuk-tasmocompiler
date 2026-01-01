@@ -5,14 +5,15 @@ import StepLabel from '@material-ui/core/StepLabel';
 import StepContent from '@material-ui/core/StepContent';
 import Typography from '@material-ui/core/Typography';
 import CircularProgress from '@material-ui/core/CircularProgress';
+import { FormattedMessage } from 'react-intl';
 
 import BackButton from '../BackButton';
 import CompileButton from '../CompileButton';
 import VersionSelector from './VersionSelector';
-import coreVersions from './Variables/CoreVersions';
-import languages from './Variables/Languages';
-import boardVersions from './Variables/BoardVersions';
-import boardSpeeds from './Variables/BoardSpeeds';
+import {
+  tasmotaGUILanguages,
+  preselectedTasmotaGUILanguage,
+} from './Variables/Languages';
 
 class VersionStep extends Component {
   constructor(props) {
@@ -20,56 +21,22 @@ class VersionStep extends Component {
 
     this.state = {
       tasmotaVersion: 'development',
-      coreVersion: coreVersions[0].value,
-      MY_LANGUAGE: languages[0].value,
-      boardVersion: boardVersions[0].value,
-      boardSpeed: boardSpeeds[0].value,
-      memoryBuildFlag: 'eagle.flash.1m.ld',
+      MY_LANGUAGE: preselectedTasmotaGUILanguage,
       message: '',
     };
+
     this.handleChange = this.handleChange.bind(this);
     this.handleCompile = this.handleCompile.bind(this);
     this.handleBack = this.handleBack.bind(this);
   }
 
   handleChange(event) {
-    let memoryBuildFlag;
-    const { boardVersion, coreVersion } = this.state;
-
-    if (event.target.name === 'coreVersion') {
-      const mbf = event.target.value.mem_prefix;
-      if (boardVersion.mem === 4) {
-        memoryBuildFlag = `${mbf}4m1m.ld`;
-      } else { // memory 1Mbit
-        memoryBuildFlag = `${mbf}1m0.ld`;
-        if (event.target.value.platform.startsWith('core_2_6_') || event.target.value.platform.startsWith('core_stage')) {
-          memoryBuildFlag = `${mbf}1m.ld`;
-        }
-      }
-    }
-
-    if (event.target.name === 'boardVersion') {
-      const mbf = coreVersion.mem_prefix;
-      if (event.target.value.mem === 4) {
-        memoryBuildFlag = `${mbf}4m1m.ld`;
-      } else {
-        memoryBuildFlag = `${mbf}1m0.ld`;
-        if (coreVersion.platform.startsWith('core_2_6_') || event.target.value.platform.startsWith('core_stage')) {
-          memoryBuildFlag = `${mbf}1m.ld`;
-        }
-      }
-    }
-
-    if (memoryBuildFlag) {
-      this.setState({ [event.target.name]: event.target.value, memoryBuildFlag });
-    } else {
-      this.setState({ [event.target.name]: event.target.value });
-    }
+    this.setState({ [event.target.name]: event.target.value });
   }
 
   handleCompile() {
     const { compileHandler } = this.props;
-    compileHandler({ ...this.state });
+    compileHandler({ version: this.state });
   }
 
   handleBack() {
@@ -78,15 +45,7 @@ class VersionStep extends Component {
   }
 
   render() {
-    const stepName = 'Select versions and compile';
-    const {
-      message,
-      tasmotaVersion,
-      coreVersion,
-      MY_LANGUAGE,
-      boardVersion,
-      boardSpeed,
-    } = this.state;
+    const { message, tasmotaVersion, MY_LANGUAGE } = this.state;
 
     const {
       classes,
@@ -99,26 +58,47 @@ class VersionStep extends Component {
 
     return (
       <Step {...other}>
-        <StepLabel error={message.length > 0 && other.active}>{stepName}</StepLabel>
+        <StepLabel error={message.length > 0 && other.active} classes={{label: classes.stepLabel}}>
+          <FormattedMessage id="stepVersionTitle" />
+        </StepLabel>
         <StepContent>
           <Typography>
-            Select Tasmota and Arduino Core version.
-            + Choose the language you want to use and your hardware.
+            <FormattedMessage id="stepVersionDesc" />
           </Typography>
           <form className={classes.actionsContainer} autoComplete="off">
-            <VersionSelector items={repoTags} name="tasmotaVersion" value={tasmotaVersion} label="Tasmota version" onChange={this.handleChange} classes={classes} />
-            <VersionSelector items={coreVersions} name="coreVersion" value={coreVersion} label="Core version" onChange={this.handleChange} classes={classes} />
-            <VersionSelector items={languages} name="MY_LANGUAGE" value={MY_LANGUAGE} label="Language" onChange={this.handleChange} classes={classes} />
-            <VersionSelector items={boardVersions} name="boardVersion" value={boardVersion} label="Board version" onChange={this.handleChange} classes={classes} />
-            <VersionSelector items={boardSpeeds} name="boardSpeed" value={boardSpeed} label="Board speed" onChange={this.handleChange} classes={classes} />
-           </form>
+            <VersionSelector
+              items={repoTags}
+              name="tasmotaVersion"
+              value={tasmotaVersion}
+              label={<FormattedMessage id="stepVersionTasmota" />}
+              onChange={this.handleChange}
+              classes={classes}
+            />
+            <VersionSelector
+              items={tasmotaGUILanguages}
+              name="MY_LANGUAGE"
+              value={MY_LANGUAGE}
+              label={<FormattedMessage id="stepVersionLanguage" />}
+              onChange={this.handleChange}
+              classes={classes}
+              preselectedTasmotaGUILanguage={preselectedTasmotaGUILanguage}
+            />
+          </form>
           <div className={classes.actionsContainer}>
             <div className={classes.wrapper}>
               <BackButton disabled={compiling} onClick={this.handleBack} />
             </div>
             <div className={classes.wrapper}>
-              <CompileButton disabled={compiling} onClick={this.handleCompile} />
-              {compiling && <CircularProgress size={24} className={classes.buttonProgress} />}
+              <CompileButton
+                disabled={compiling}
+                onClick={this.handleCompile}
+              />
+              {compiling && (
+                <CircularProgress
+                  size={24}
+                  className={classes.buttonProgress}
+                />
+              )}
             </div>
           </div>
           {message && (

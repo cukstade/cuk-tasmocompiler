@@ -2,8 +2,14 @@ const git = require('simple-git/promise');
 const fs = require('fs-extra');
 const _ = require('lodash');
 const debug = require('debug')('git');
+const semver = require('semver');
 
-const { tasmotaRepo, githubRepo, edgeBranch } = require('../config/config');
+const {
+  tasmotaRepo,
+  githubRepo,
+  minVersion,
+  edgeBranch,
+} = require('../config/config');
 
 const isGitRepoAvailable = async () => {
   try {
@@ -13,7 +19,8 @@ const isGitRepoAvailable = async () => {
   }
 
   const isRepo = await git(tasmotaRepo).checkIsRepo();
-  if (!isRepo) { // directory is not git repo, lets try to delete it
+  if (!isRepo) {
+    // directory is not git repo, lets try to delete it
     debug(`${tasmotaRepo} is not git repo. Trying to delete it...`);
     try {
       await fs.remove(tasmotaRepo);
@@ -35,7 +42,8 @@ const getRepoTags = async () => {
   if (isRepo) {
     try {
       const allTags = await git(tasmotaRepo).tags();
-      const tags = allTags.all.filter(t => t.startsWith('v7') || t.startsWith('v8') || t.startsWith('v9'));
+      let tags = allTags.all.filter((t) => t.startsWith('v'));
+      tags = tags.filter((t) => semver.gte(t, minVersion));
       return [...tags, edgeBranch];
     } catch (e) {
       debug(message);
